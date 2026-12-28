@@ -1,0 +1,4 @@
+# Fins de ligne : LF dans le dépôt et dans les copies de travail, sur toutes
+# les plateformes (Git pour Windows convertirait sinon en CRLF). Git détecte
+# seul les fichiers binaires ; compiler.ps1 marche aussi en LF.
+* text=auto eol=lf

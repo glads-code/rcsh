@@ -39,6 +39,18 @@ a $v
 FIN
 x=`{cat essai.tmp}
 if(! ~ $"x 'a $v') ko here-sans-substitution
+# here-document d'un script en CRLF : fin trouvée, texte sans \r, suite exécutée ;
+# balise absente : un échec (rcsh seulement, le rc de Plan 9 ne traite pas le \r)
+if(! ~ $#USERPROFILE 0){
+	{ echo 'cat <<FIN%'; echo 'a b%'; echo 'FIN%'; echo 'echo suite%' } | tr % '\015' > essai-h.tmp
+	x=`{$sh ./essai-h.tmp}
+	if(! ~ $"x 'a b suite') ko here-crlf
+	{ echo 'cat <<FIN'; echo a; echo 'echo suite' } > essai-h.tmp
+	x=`{$sh ./essai-h.tmp >[2] /dev/null}
+	if(! ~ $#x 0) ko here-sans-fin
+	$sh ./essai-h.tmp > /dev/null >[2=1]
+	if(~ $status '') ko here-sans-fin-statut
+}
 # /dev/null en écriture et en lecture, $home = $HOME, ou %USERPROFILE% sans HOME
 echo perdu > /dev/null
 x=`{cat < /dev/null}
@@ -82,6 +94,14 @@ x=`{test -f absent > essai.tmp >[2=1] || echo refus}
 if(! ~ $"x refus) ko dup-capture
 x=`{@{test -f absent >[2=1] > essai.tmp} || echo refus}
 if(! ~ $"x refus) ko dup-sous-shell
+# le rcsh enfant reçoit >[2=1] dans le bon sens, pas >[1=2]
+x=`{echo a >[2=1]}
+if(! ~ $"x a) ko dup-sens-capture
+echo a >[2=1] | sed s/a/b/ > essai.tmp
+x=`{cat essai.tmp}
+if(! ~ $"x b) ko dup-sens-tube
+x=`{{ echo a >[1=2] } >[2=1]}
+if(! ~ $"x a) ko dup-erreur-capturee
 # commande introuvable : un échec
 commande-introuvable-essai >[2=1] > essai.tmp
 if(~ $status '') ko commande-absente
@@ -108,7 +128,7 @@ rm -rf essai-dossier
 # mot vide passé à un programme : il garde sa place ("" sous Windows)
 x=`{$sh -c 'echo $#*' a '' b}
 if(! ~ $x 3) ko argument-vide
-rm -f essai.tmp essai-e.tmp essai-s.rc essai-sx
+rm -f essai.tmp essai-e.tmp essai-h.tmp essai-s.rc essai-sx
 
 if(! ~ $#echecs 0){ echo $#echecs échec'(s)' : $echecs >[1=2]; exit essai }
 echo essai réussi

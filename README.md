@@ -21,6 +21,8 @@ Le `rcsh.exe` de 9pm rend les scripts dangereux : un échec peut passer inaperç
 - **`/dev/null` et `$home`** (`fd.c`, `lib/rcmain`) : `> /dev/null` échouait (« chemin introuvable ») : le nom est maintenant le périphérique NUL de Windows. `$home` valait `/` : les scripts qui écrivent `$home/.local/…` (tri-mails) créaient `//.local` ; il reprend `$HOME`, ou `%USERPROFILE%` quand `HOME` manque (session Windows ordinaire : seul sshd définit `HOME`). `$home` étant exporté, il donne aussi `HOME` aux programmes lancés : avec `/`, ssh ne trouvait plus `~/.ssh` (ni config, ni agent).
 
 - **`>[2=1]` dans une capture** (`pcmd.c`) : le code d'une capture `` `{…} `` ou d'un sous-shell `@{…}` est transmis au rcsh enfant sous forme de texte, reconstruit à partir de l'arbre. Pour `>[2=1]`, seule la redirection était réécrite, sans la commande qu'elle entoure : `` x=`{cmd > f >[2=1] || echo refus} `` revenait vide. La commande suit maintenant la redirection, comme dans le rc de Plan 9.
+- **Sens de `>[2=1]` dans un rcsh enfant** (`pcmd.c`) : la même reconstruction inversait les deux numéros, et l'enfant recevait `>[1=2]` : `` `{echo a >[2=1]} `` revenait vide, et `echo a >[2=1] | sed s/a/b/` affichait `a` sur la sortie d'erreur.
+- **Here-documents d'un script en CRLF, ou sans fin** (`here.c`, `lex.c`, `code.c`) : la ligne `FIN\r` n'était pas reconnue comme la balise `FIN` ; le reste du script passait dans le here-document, et rcsh finissait avec le code 0, sans message. Le `\r` final est maintenant ignoré dans la comparaison, et retiré du texte quand le script est en CRLF. Une fin de fichier avant la balise est une erreur : message, commande non exécutée, statut d'échec.
 - **Argument vide** (`proc.c`) : un mot vide (`''`) disparaissait de la ligne de commande passée à `CreateProcess`, et décalait les suivants (`claude -p --tools ''` : « argument missing »). Il est maintenant écrit `""`.
 
 `flag e` et le code de sortie (`exit`, échec d'une commande) fonctionnaient déjà.
@@ -124,7 +126,8 @@ Rien à installer : le rc de Plan 9 est dans le paquet `9base` (`sudo apt instal
 - **Bloc `ifs=… {…}`** dans une fonction, avec une capture : découpe bien par lignes.
 - **Scripts lancés par leur nom**, avec ou sans extension `.rc`, et `basename -d $0` qui donne leur dossier.
 - **Commande introuvable** : comptée comme un échec.
-- **Here-documents** : `cmd <<FIN` et `<<'FIN'` (sans substitution).
+- **Here-documents** : `cmd <<FIN` et `<<'FIN'` (sans substitution) ; sous Windows, script en CRLF et balise de fin absente.
+- **`>[2=1]`** dans une capture, un sous-shell et à gauche d'un tube.
 - **Argument vide** : `''` passé à un programme garde sa place.
 - **`/dev/null`** en lecture et en écriture, et `$home` égal à `$HOME`.
 

@@ -261,6 +261,7 @@ extern int	doprompt;
 extern char	*promptstr;
 extern int	ndot;
 extern int	nerror;
+extern int	crnl;
 extern Code	*codebuf;
 extern int	eflagok;
 extern int	interrupted;

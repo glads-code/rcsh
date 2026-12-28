@@ -49,9 +49,9 @@ readhere(void)
 	Io *f;
 	char *s, *tag;
 	int c, subst;
-	char line[NLINE+1];
+	char line[NLINE+1], msg[128];
 
-	for(h=here;h;h=nexth){
+	for(h=here;h;h=h->next){
 		subst=!h->tag->quoted;
 		tag=h->tag->str;
 		c=create(h->name, 1, 0666);
@@ -62,7 +62,16 @@ readhere(void)
 		while((c=rchr(runq->cmdfd))!=EOF){
 			if(c=='\n' || s==&line[NLINE]){
 				*s='\0';
-				if(strcmp(line, tag)==0) break;
+				if(c=='\n' && s!=line && s[-1]=='\r'){
+					/*
+					 * fin de ligne CRLF : la balise se compare sans le \r ;
+					 * le texte ne le perd que si le script est en CRLF
+					 */
+					s[-1]='\0';
+					if(strcmp(line, tag)==0) break;
+					if(!crnl) s[-1]='\r';
+				}
+				else if(strcmp(line, tag)==0) break;
 				if(subst) psubst(f, line);
 				else pstr(f, line);
 				s=line;
@@ -74,10 +83,22 @@ readhere(void)
 			}
 			else *s++=c;
 		}
+		if(c==EOF){
+			/* balise sur une dernière ligne sans saut de ligne : admise */
+			if(s!=line && s[-1]=='\r') --s;
+			*s='\0';
+			if(strcmp(line, tag)!=0){
+				snprint(msg, sizeof msg, "end of file before here document tag %s", tag);
+				yyerror(msg);
+			}
+		}
 		flush(f);
 		closeio(f);
 		cleanhere(h->name);
+	}
+	for(h=here;h;h=nexth){
 		nexth=h->next;
+		if(nerror) remove(h->name);	/* Xdelhere ne sera pas exécuté */
 		free(h);
 	}
 	here=0;

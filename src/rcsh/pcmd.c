@@ -67,11 +67,11 @@ pcmd(Io *f, Tree *t)
 		else pdeglob(f, t->str);
 		break;
 	case DUP:
-		pfmt(f, ">[%d=", t->fd0);
+		/* >[2=1] : lex.c range 2 dans fd1 et 1 dans fd0 ; >[2=] : 2 dans fd0 */
 		if(t->rtype==DUPFD)
-			pfmt(f, "%d", t->fd1);
-		/* else t->rtype == CLOSE */
-		pchr(f, ']');
+			pfmt(f, ">[%d=%d]", t->fd1, t->fd0);
+		else /* t->rtype == CLOSE */
+			pfmt(f, ">[%d=]", t->fd0);
 		if(c1) pfmt(f, " %t", c1);	/* la commande redirigée */
 		break;
 	case PIPEFD:

@@ -16,6 +16,7 @@ char	tok[NTOK];
 int	lastdol;	/* was the last token read '$' or '$#' or '"'? */
 int	lastword;	/* was the last token read a word or compound word terminator? */
 int	lastc;
+int	crnl;		/* la dernière ligne lue finissait-elle par \r\n ? */
 
 void
 kinit(void)
@@ -67,6 +68,8 @@ int
 advance(void)
 {
 	int c=nextc();
+	if(c=='\n')
+		crnl=lastc=='\r';
 	lastc=future;
 	future=EOF;
 	return c;

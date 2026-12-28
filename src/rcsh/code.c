@@ -50,6 +50,11 @@ compile(Tree *t)
 		return 0;
 	}
 	readhere();
+	if(nerror){		/* here-document sans fin : ne rien exécuter */
+		setstatus("here document");
+		free(codebuf);
+		return 0;
+	}
 	emitf(Xreturn);
 	emitf(0);
 	return 1;
