@@ -40,7 +40,9 @@ Ce qu'il faut savoir pour écrire des scripts rc qui tournent à l'identique sou
 ## rcsh sous Windows
 
 - Se lance par `rcsh script.rc < NUL` : sans `< NUL`, rcsh attend l'entrée. Pour lire son code de sortie depuis `cmd`, `cmd /v:on` et `!errorlevel!` (`%errorlevel%` est lu avant la commande).
-- `$path` est une seule chaîne (le `PATH` de Windows tel quel), pas une liste. Lancé depuis Git Bash, les outils de MSYS (`basename`, `sed`…) passent devant ceux de 9pm : mettre `C:/9pm/bin` en tête (`path=(C:/9pm/bin $path)`).
+- `$path` est une seule chaîne (le `PATH` de Windows tel quel), pas une liste. Lancé depuis Git Bash, les outils de MSYS (`basename`, `sed`…) passent devant ceux de 9pm : mettre `C:/9pm/bin` en tête, en une seule chaîne : `path='C:/9pm/bin;'^$"path`. La forme en liste du rc de Plan 9, `path=(C:/9pm/bin $path)`, est sans effet, sans erreur.
+- Modifier `$path` ne change que la recherche des commandes par rcsh, pas le `PATH` transmis aux programmes lancés. Pour eux, affecter la variable de Windows, sous le nom qu'elle a dans l'environnement : `PATH` depuis Git Bash (`PATH='C:\outils;'^$"PATH`), `Path` dans une session Windows ordinaire (`Path='C:\outils;'^$"Path`). rcsh distingue les majuscules : affecter l'autre nom est sans effet.
+- `exec` n'est pas implémenté : `exec cmd` arrête le script (`execexec not done yet`, code 1). Lancer la commande normalement, en dernière ligne.
 - `$home` reprend `HOME`, ou `%USERPROFILE%` quand `HOME` manque (session Windows ordinaire).
 - Statut d'échec de la forme `error code 1` ; `false` n'existe pas.
 - Here-documents : rcsh écrit leur texte dans `C:\tmp`, qui doit exister. Un here-document à gauche d'un tube (`cmd <<FIN | autre`) échoue encore.
